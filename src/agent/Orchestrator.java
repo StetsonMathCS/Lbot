@@ -26,7 +26,7 @@ public class Orchestrator {
         this.config = config;
         AuthorizationGate gate = new AuthorizationGate(config);
         this.engine = new HttpEngine(config, gate);
-        this.crawler = new Crawler(engine);
+        this.crawler = new Crawler(engine, config.followLinks);
         this.llm = new ClaudeClient(config);
 
         // Register the two required modules. Add more here later.
@@ -51,7 +51,52 @@ public class Orchestrator {
                 }
             }
         }
+
+        // Authenticated file-upload battery (type / size / number). Runs only
+        // when configured; the upload form sits behind login, so the agent
+        // registers a throwaway account and logs in first.
+        if (config.testFileUpload && config.uploadUrl != null) {
+            runFileUploadPhase();
+        }
+
         logger.summarize(engine.requestsSent());
+    }
+
+    /** Register + log in a throwaway account, then run the upload tester. */
+    private void runFileUploadPhase() {
+        System.out.println("\nAuthenticating for file-upload test as \""
+                + config.testUsername + "\"...");
+
+        // Register (ignore failure — the account may already exist from a prior run).
+        if (config.registerUrl != null) {
+            Map<String, String> reg = new LinkedHashMap<>();
+            reg.put("username", config.testUsername);
+            reg.put("email", config.testEmail);
+            reg.put("password", config.testPassword);
+            engine.postForm(config.registerUrl, reg);
+        }
+
+        // Log in (session cookie is retained by the engine's CookieManager).
+        Map<String, String> creds = new LinkedHashMap<>();
+        creds.put("username", config.testUsername);
+        creds.put("password", config.testPassword);
+        HttpResult login = engine.postForm(config.loginUrl, creds);
+        boolean authed = !login.failed() && login.body != null
+                && !login.body.contains("Incorrect username or password");
+        if (!authed) {
+            System.out.println("  Login failed; skipping file-upload test.");
+            return;
+        }
+        System.out.println("  Logged in.");
+
+        Map<String, String> baseFields = new LinkedHashMap<>();
+        baseFields.put("title", "Pentest reference upload");
+        baseFields.put("commission_type", "Other");
+        baseFields.put("budget", "");
+        baseFields.put("description", "Automated file-upload test submission.");
+
+        new FileUploadModule(engine, logger, config.uploadUrl, config.uploadFileField,
+                baseFields, config.uploadSizeCapBytes).run();
     }
 
     /** SYSTEMATIC: try every module's payloads against this parameter. */

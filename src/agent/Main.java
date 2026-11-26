@@ -12,11 +12,21 @@ public class Main {
     public static void main(String[] args) {
         AgentConfig config = new AgentConfig();
 
-        // --- Authorize your target here (example: a local OWASP training app) ---
-        // config.authorize("localhost");
-        // String start = "http://localhost:3000/";   // e.g. local Juice Shop
+        // --- Authorized target: the student's own art-commission site ----------
+        // Run locally first:  python3 app.py   (serves on 127.0.0.1:5000)
+        config.authorize("127.0.0.1");
+        String base = "http://127.0.0.1:5000";
+        String start = base + "/";
 
         config.mode = AgentConfig.Mode.SYSTEMATIC;  // switch to LLM_GUIDED once ClaudeClient is wired
+
+        // Turn on the authenticated file-upload battery (type / size / number).
+        config.testFileUpload   = true;
+        config.registerUrl      = base + "/register";
+        config.loginUrl         = base + "/login";
+        config.uploadUrl        = base + "/commission/new";
+        config.uploadFileField  = "attachment";
+        config.uploadSizeCapBytes = 1024 * 1024;     // matches the site's 1 MB cap
 
         if (config.allowedHosts.isEmpty()) {
             System.out.println("No authorized target configured. Edit Main.java: "
@@ -25,6 +35,6 @@ public class Main {
             return;
         }
 
-        // new Orchestrator(config).run(start);
+        new Orchestrator(config).run(start);
     }
 }

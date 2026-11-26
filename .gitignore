@@ -1,0 +1,30 @@
+# Compiled class files
+*.class
+build/
+out/
+bin/
+
+# Gradle
+.gradle/
+!gradle-wrapper.jar
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
+
+# Logs / run output
+*.log
+findings/
+reports/
+results/
+
+# Secrets — never commit API keys or credentials
+.env
+*.key
+secrets.properties
+
+# OS cruft
+.DS_Store
+Thumbs.db

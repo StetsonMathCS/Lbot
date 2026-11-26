@@ -1,0 +1,42 @@
+// Gradle build for the autonomous pentest agent.
+// Keeps the existing src/agent layout (no restructuring needed) via sourceSets.
+
+plugins {
+    id 'java'
+    id 'application'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Compile for Java 17 using whatever JDK (17+) is installed. Avoids forcing a
+// specific toolchain download on your machine.
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+// Point Gradle at the existing flat layout: src/agent/*.java (package `agent`).
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src']
+        }
+    }
+}
+
+dependencies {
+    // No third-party dependencies: the crawler parses forms with the standard
+    // library (java.util.regex) and all HTTP uses the built-in
+    // java.net.http.HttpClient, so the agent builds and runs with plain
+    // `javac` / `java` — no Gradle or Jsoup required. Gradle is optional.
+
+    // Anthropic Java SDK — uncomment when you implement ClaudeClient (LLM_GUIDED mode).
+    // Check Maven Central for the current version before enabling.
+    // implementation 'com.anthropic:anthropic-java:2.40.1'
+}
+
+application {
+    mainClass = 'agent.Main'
+}
